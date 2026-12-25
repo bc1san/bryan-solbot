@@ -55,12 +55,15 @@ def on_batch(state, batch):
     for sym in sorted(held):
         slist = _close.get(sym, [])
         if len(slist) > LOOKBACK and _momentum(slist) < SELL_BELOW:
-            orders.append({
-                "side": "sell",
-                "symbol": sym,
-                "notional_quote_units": "0",
-                "max_slippage_bps": SLIPPAGE_BPS,
-            })
+            pos = state.positions.get(sym)
+            qty = pos.qty if pos is not None else 0
+            if qty:
+                orders.append({
+                    "side": "sell",
+                    "symbol": sym,
+                    "qty": str(qty),  # asset units at qty_scale: the whole holding
+                    "max_slippage_bps": SLIPPAGE_BPS,
+                })
 
     # 2) rotate into the strongest positive-momentum names not yet held
     decided = set()
